@@ -15,7 +15,12 @@ private val Context.avatarDataStore: DataStore<Preferences> by preferencesDataSt
 data class AvatarPreferences(
     val avatarId: String,
     val avatarName: String,
-    val diasCompletados: Int
+    val diasCompletados: Int,
+    val rachaActual: Int,
+    val escudosDisponibles: Int,
+    val selectedFrameId: String,
+    val selectedBackgroundId: String,
+    val moodName: String
 )
 
 class AvatarPreferencesRepository(private val context: Context) {
@@ -24,33 +29,57 @@ class AvatarPreferencesRepository(private val context: Context) {
         private val KEY_AVATAR_ID = stringPreferencesKey("selected_avatar_id")
         private val KEY_AVATAR_NAME = stringPreferencesKey("avatar_name")
         private val KEY_DIAS_COMPLETADOS = intPreferencesKey("dias_completados")
+        private val KEY_RACHA_ACTUAL = intPreferencesKey("racha_actual")
+        private val KEY_ESCUDOS_DISPONIBLES = intPreferencesKey("escudos_disponibles")
+        private val KEY_SELECTED_FRAME_ID = stringPreferencesKey("selected_frame_id")
+        private val KEY_SELECTED_BACKGROUND_ID = stringPreferencesKey("selected_background_id")
+        private val KEY_AVATAR_MOOD = stringPreferencesKey("avatar_mood")
     }
 
     val avatarPreferencesFlow: Flow<AvatarPreferences> = context.avatarDataStore.data.map { prefs ->
         AvatarPreferences(
             avatarId = prefs[KEY_AVATAR_ID] ?: "zen_monk",
             avatarName = prefs[KEY_AVATAR_NAME] ?: "Buscador Zen",
-            diasCompletados = prefs[KEY_DIAS_COMPLETADOS] ?: 0
+            diasCompletados = prefs[KEY_DIAS_COMPLETADOS] ?: 0,
+            rachaActual = prefs[KEY_RACHA_ACTUAL] ?: 0,
+            escudosDisponibles = prefs[KEY_ESCUDOS_DISPONIBLES] ?: 0,
+            selectedFrameId = prefs[KEY_SELECTED_FRAME_ID] ?: "frame_basic",
+            selectedBackgroundId = prefs[KEY_SELECTED_BACKGROUND_ID] ?: "bg_zen_light",
+            moodName = prefs[KEY_AVATAR_MOOD] ?: AvatarMood.ENERGIZADO.name
         )
     }
 
-    suspend fun saveAvatarSelection(avatarId: String, avatarName: String) {
+    suspend fun saveAvatarSelection(
+        avatarId: String,
+        avatarName: String,
+        selectedFrameId: String,
+        selectedBackgroundId: String
+    ) {
         context.avatarDataStore.edit { prefs ->
             prefs[KEY_AVATAR_ID] = avatarId
             prefs[KEY_AVATAR_NAME] = avatarName
+            prefs[KEY_SELECTED_FRAME_ID] = selectedFrameId
+            prefs[KEY_SELECTED_BACKGROUND_ID] = selectedBackgroundId
         }
     }
 
-    suspend fun incrementDiasCompletados() {
+    suspend fun updateStreakAndShields(
+        diasCompletados: Int,
+        rachaActual: Int,
+        escudosDisponibles: Int,
+        moodName: String
+    ) {
         context.avatarDataStore.edit { prefs ->
-            val current = prefs[KEY_DIAS_COMPLETADOS] ?: 0
-            prefs[KEY_DIAS_COMPLETADOS] = current + 1
+            prefs[KEY_DIAS_COMPLETADOS] = diasCompletados
+            prefs[KEY_RACHA_ACTUAL] = rachaActual
+            prefs[KEY_ESCUDOS_DISPONIBLES] = escudosDisponibles
+            prefs[KEY_AVATAR_MOOD] = moodName
         }
     }
 
-    suspend fun setDiasCompletados(days: Int) {
+    suspend fun updateMood(moodName: String) {
         context.avatarDataStore.edit { prefs ->
-            prefs[KEY_DIAS_COMPLETADOS] = days
+            prefs[KEY_AVATAR_MOOD] = moodName
         }
     }
 }

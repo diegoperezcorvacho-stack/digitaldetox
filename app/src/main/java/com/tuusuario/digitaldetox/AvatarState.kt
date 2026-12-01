@@ -6,6 +6,11 @@ data class AvatarState(
     val selectedAvatarId: String = "zen_monk",
     val avatarName: String = "Buscador Zen",
     val diasCompletados: Int = 0,
+    val rachaActual: Int = 0,
+    val escudosDisponibles: Int = 0,
+    val selectedFrameId: String = "frame_basic",
+    val selectedBackgroundId: String = "bg_zen_light",
+    val mood: AvatarMood = AvatarMood.ENERGIZADO,
     val isSaved: Boolean = false,
     val snackbarMessage: String = ""
 ) {
@@ -46,4 +51,14 @@ data class AvatarState(
             4 -> Color(0xFFBA68C8) // Platino
             else -> Color(0xFF4FC3F7) // Diamante
         }
+
+    val currentFrame: AvatarFrame
+        get() = AvatarFrameDefaults.getById(selectedFrameId)
+
+    val currentBackground: AvatarBackground
+        get() = AvatarBackgroundDefaults.getById(selectedBackgroundId)
+
+    fun isFrameUnlocked(frame: AvatarFrame): Boolean = level >= frame.minLevelRequired
+
+    fun isBackgroundUnlocked(bg: AvatarBackground): Boolean = level >= bg.minLevelRequired
 }
