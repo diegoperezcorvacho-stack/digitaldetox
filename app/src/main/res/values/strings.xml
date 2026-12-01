@@ -10,6 +10,7 @@
     <!-- Tabs -->
     <string name="tab_real">Monitoreo Real</string>
     <string name="tab_demo">Modo Demo ⚡</string>
+    <string name="tab_avatar">Perfil 🧘</string>
 
     <!-- Modo Demo -->
     <string name="demo_title">⚡ Modo Demo (Prueba Rápida)</string>

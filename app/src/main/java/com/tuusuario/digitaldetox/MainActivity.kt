@@ -31,6 +31,10 @@ class MainActivity : AppCompatActivity() {
                     tab.text = getString(R.string.tab_demo)
                     tab.setIcon(R.drawable.ic_bolt)
                 }
+                2 -> {
+                    tab.text = getString(R.string.tab_avatar)
+                    tab.setIcon(R.drawable.ic_relax)
+                }
             }
         }.attach()
     }
