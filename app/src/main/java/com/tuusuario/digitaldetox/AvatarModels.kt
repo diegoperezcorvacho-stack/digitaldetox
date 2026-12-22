@@ -71,11 +71,25 @@ object AvatarFrameDefaults {
         ),
         AvatarFrame(
             id = "frame_zen_master",
-            name = "Marco Maestro Zen",
-            minLevelRequired = 10,
+            name = "Maestro Zen",
+            minLevelRequired = 8,
             borderColor = Color(0xFF8B5CF6), // Royal Purple
             borderWidth = 6.dp,
             isGradient = true
+        ),
+        AvatarFrame(
+            id = "frame_cosmic",
+            name = "Cósmico",
+            minLevelRequired = 12,
+            borderColor = Color(0xFF1E293B),
+            borderWidth = 7.dp
+        ),
+        AvatarFrame(
+            id = "frame_legend",
+            name = "Leyenda",
+            minLevelRequired = 15,
+            borderColor = Color(0xFFF43F5E),
+            borderWidth = 8.dp
         )
     )
 

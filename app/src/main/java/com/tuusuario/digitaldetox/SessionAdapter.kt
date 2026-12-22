@@ -37,11 +37,11 @@ class SessionAdapter(private var sessions: List<SessionRecord>) :
         holder.tvRecordDuration.text = String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds)
 
         if (session.isDemo) {
-            holder.tvBadgeType.text = context.getString(R.string.tab_demo)
+            holder.tvBadgeType.text = context.getString(R.string.tab_preview)
             holder.tvBadgeType.setBackgroundColor(ContextCompat.getColor(context, R.color.badge_demo))
             holder.tvBadgeType.setTextColor(ContextCompat.getColor(context, R.color.badge_demo_text))
         } else {
-            holder.tvBadgeType.text = context.getString(R.string.tab_real)
+            holder.tvBadgeType.text = context.getString(R.string.tab_home)
             holder.tvBadgeType.setBackgroundColor(ContextCompat.getColor(context, R.color.badge_real))
             holder.tvBadgeType.setTextColor(ContextCompat.getColor(context, R.color.badge_real_text))
         }

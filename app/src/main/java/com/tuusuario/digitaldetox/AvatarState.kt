@@ -10,6 +10,7 @@ data class AvatarState(
     val escudosDisponibles: Int = 0,
     val selectedFrameId: String = "frame_basic",
     val selectedBackgroundId: String = "bg_zen_light",
+    val selectedTitleId: String = "init_silence",
     val mood: AvatarMood = AvatarMood.ENERGIZADO,
     val isSaved: Boolean = false,
     val snackbarMessage: String = ""
@@ -57,6 +58,12 @@ data class AvatarState(
 
     val currentBackground: AvatarBackground
         get() = AvatarBackgroundDefaults.getById(selectedBackgroundId)
+
+    val currentAvatar: AvatarOption
+        get() = AvatarDefaults.getById(selectedAvatarId)
+
+    val currentTitle: AvatarTitle
+        get() = AvatarTitleDefaults.getById(selectedTitleId)
 
     fun isFrameUnlocked(frame: AvatarFrame): Boolean = level >= frame.minLevelRequired
 

@@ -7,16 +7,16 @@
     <string name="detox_started">Modo Detox Iniciado</string>
     <string name="notification_permission_needed">Se necesita permiso de notificaciones para el servicio</string>
 
-    <!-- Tabs -->
-    <string name="tab_real">Monitoreo Real</string>
-    <string name="tab_demo">Modo Demo ⚡</string>
-    <string name="tab_avatar">Perfil 🧘</string>
+    <!-- Tabs y Modos -->
+    <string name="tab_home">Inicio</string>
+    <string name="tab_preview">Vista Previa</string>
+    <string name="tab_profile">Perfil</string>
 
-    <!-- Modo Demo -->
-    <string name="demo_title">⚡ Modo Demo (Prueba Rápida)</string>
-    <string name="demo_subtitle">Simula un ciclo completo de 8 horas de descanso comprimido en solo 10 segundos reales para demostraciones en vivo.</string>
-    <string name="btn_start_demo">⚡ Iniciar Simulación (10s)</string>
-    <string name="btn_reset_demo">↺ Reiniciar Demo</string>
+    <!-- Modo Vista Previa / Práctica -->
+    <string name="preview_title">✨ Vista Previa (Práctica)</string>
+    <string name="preview_subtitle">Simula un ciclo de 8 horas en solo 10 segundos para probar el sistema.</string>
+    <string name="btn_start_preview">Iniciar Práctica (10s)</string>
+    <string name="btn_reset_preview">Reiniciar</string>
     <string name="demo_success_title">¡Ciclo de 8 Horas Completado! 🎉</string>
     <string name="demo_success_desc">Cálculo automático finalizado y guardado en la Base de Datos SQLite sin tiempos de espera.</string>
 

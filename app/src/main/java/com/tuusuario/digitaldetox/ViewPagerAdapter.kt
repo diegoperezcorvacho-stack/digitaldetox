@@ -7,13 +7,12 @@ import androidx.viewpager2.adapter.FragmentStateAdapter
 class ViewPagerAdapter(fragmentActivity: FragmentActivity) :
     FragmentStateAdapter(fragmentActivity) {
 
-    override fun getItemCount(): Int = 3
+    override fun getItemCount(): Int = 2
 
     override fun createFragment(position: Int): Fragment {
         return when (position) {
             0 -> MainMonitoringFragment()
-            1 -> DemoModeFragment()
-            2 -> AvatarFragment()
+            1 -> AvatarFragment()
             else -> MainMonitoringFragment()
         }
     }

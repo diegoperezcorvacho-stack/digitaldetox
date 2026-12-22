@@ -8,184 +8,446 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
+import androidx.compose.ui.tooling.preview.Preview
+
 @Composable
 fun AvatarSelectorScreen(
     modifier: Modifier = Modifier,
-    viewModel: AvatarViewModel = viewModel()
+    viewModel: AvatarViewModel
 ) {
     val state by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    
+    AvatarSelectorContent(
+        state = state,
+        snackbarHostState = snackbarHostState,
+        modifier = modifier,
+        onNameChange = { viewModel.updateAvatarName(it) },
+        onAvatarSelected = { viewModel.selectAvatar(it) },
+        onFrameSelected = { viewModel.selectFrame(it) },
+        onBackgroundSelected = { viewModel.selectBackground(it) },
+        onTitleSelected = { viewModel.selectTitle(it) },
+        onSave = { viewModel.saveAvatarPreferences() },
+        onClearSnackbar = { viewModel.clearSnackbarMessage() }
+    )
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AvatarSelectorContent(
+    state: AvatarState,
+    snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+    onNameChange: (String) -> Unit,
+    onAvatarSelected: (String) -> Unit,
+    onFrameSelected: (AvatarFrame) -> Unit,
+    onBackgroundSelected: (AvatarBackground) -> Unit,
+    onTitleSelected: (String) -> Unit,
+    onSave: () -> Unit,
+    onClearSnackbar: () -> Unit
+) {
     val currentAvatar = remember(state.selectedAvatarId) {
         AvatarDefaults.getById(state.selectedAvatarId)
     }
 
+    var showSheet by remember { mutableStateOf(false) }
+    var activeSection by remember { mutableStateOf("icon") }
+    val sheetState = rememberModalBottomSheetState()
+
     LaunchedEffect(state.isSaved, state.snackbarMessage) {
         if (state.isSaved && state.snackbarMessage.isNotEmpty()) {
             snackbarHostState.showSnackbar(state.snackbarMessage)
-            viewModel.clearSnackbarMessage()
+            onClearSnackbar()
         }
     }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp)
-                .navigationBarsPadding()
-                .imePadding(),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-
-            // 1. Header Card: Avatar Preview, Dynamic Frame, Mood & Progression Status
-            AvatarHeaderCard(
+            // 1. Hero Card: Perfil Principal (Clickable)
+            ProfileHeroCard(
                 avatar = currentAvatar,
-                avatarState = state
+                state = state,
+                onIconClick = {
+                    activeSection = "icon"
+                    showSheet = true
+                },
+                onFrameClick = {
+                    activeSection = "frame"
+                    showSheet = true
+                },
+                onBackgroundClick = {
+                    activeSection = "background"
+                    showSheet = true
+                },
+                onTitleClick = {
+                    activeSection = "title"
+                    showSheet = true
+                }
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // 2. Personalización del Nombre
+            // 2. Edición de Nombre
             AvatarNameInput(
                 name = state.avatarName,
-                onNameChange = { viewModel.updateAvatarName(it) }
+                onNameChange = onNameChange
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.weight(1f))
 
-            // 3. Grid de Selección de Avatares
-            SectionTitle(title = "Elige tu Guía Digital")
-            AvatarGridSection(
-                selectedId = state.selectedAvatarId,
-                onAvatarSelected = { viewModel.selectAvatar(it) }
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // 4. Selector de Marcos Decorativos (Desbloqueables por Nivel)
-            SectionTitle(title = "Marcos Decorativos (Desbloqueo por Nivel)")
-            FrameSelectorSection(
-                selectedFrameId = state.selectedFrameId,
-                userLevel = state.level,
-                onFrameSelected = { viewModel.selectFrame(it) }
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // 5. Selector de Fondos Relajantes (Desbloqueables por Nivel)
-            SectionTitle(title = "Fondos Relajantes (Desbloqueo por Nivel)")
-            BackgroundSelectorSection(
-                selectedBackgroundId = state.selectedBackgroundId,
-                userLevel = state.level,
-                onBackgroundSelected = { viewModel.selectBackground(it) }
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // 6. Botón Guardar Principal
+            // 5. Botón Guardar
             Button(
-                onClick = { viewModel.saveAvatarPreferences() },
+                onClick = onSave,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Save,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Guardar Personalización",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("Guardar", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+
+    if (showSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showSheet = false },
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface,
+            dragHandle = { BottomSheetDefaults.DragHandle() }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 40.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (activeSection == "icon") {
+                    SectionTitle(title = "Elige tu Icono")
+                    AvatarRowSection(
+                        selectedId = state.selectedAvatarId,
+                        onAvatarSelected = {
+                            onAvatarSelected(it)
+                            // Opcional: Cerrar al seleccionar
+                        }
+                    )
+                } else if (activeSection == "frame") {
+                    SectionTitle(title = "Marcos de Prestigio")
+                    FrameSelectorSection(
+                        selectedFrameId = state.selectedFrameId,
+                        userLevel = state.level,
+                        onFrameSelected = {
+                            onFrameSelected(it)
+                        }
+                    )
+                } else if (activeSection == "title") {
+                    SectionTitle(title = "Títulos Legendarios")
+                    TitleSelectorSection(
+                        selectedTitleId = state.selectedTitleId,
+                        userLevel = state.level,
+                        onTitleSelected = {
+                            onTitleSelected(it)
+                        }
+                    )
+                } else {
+                    SectionTitle(title = "Ambientes Relajantes")
+                    BackgroundSelectorSection(
+                        selectedBackgroundId = state.selectedBackgroundId,
+                        userLevel = state.level,
+                        onBackgroundSelected = {
+                            onBackgroundSelected(it)
+                        }
+                    )
+                }
+                
+                Button(
+                    onClick = { showSheet = false },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Listo")
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun AvatarSelectorPreview() {
+    DigitalDetoxTheme(darkTheme = true) {
+        AvatarSelectorContent(
+            state = AvatarState(
+                avatarName = "Prototipo Zen",
+                diasCompletados = 7,
+                rachaActual = 5,
+                escudosDisponibles = 2
+            ),
+            snackbarHostState = remember { SnackbarHostState() },
+            onNameChange = {},
+            onAvatarSelected = {},
+            onFrameSelected = {},
+            onBackgroundSelected = {},
+            onTitleSelected = {},
+            onSave = {},
+            onClearSnackbar = {}
+        )
+    }
+}
+
+
+@Composable
+private fun ProfileHeroCard(
+    avatar: AvatarOption,
+    state: AvatarState,
+    onIconClick: () -> Unit,
+    onFrameClick: () -> Unit,
+    onBackgroundClick: () -> Unit,
+    onTitleClick: () -> Unit
+) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = state.progressFraction,
+        animationSpec = spring(stiffness = Spring.StiffnessLow),
+        label = "XPProgress"
+    )
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onBackgroundClick() },
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Avatar con Badge de Nivel
+            Box(contentAlignment = Alignment.BottomEnd) {
+                // Marco Cliqueable
+                Box(
+                    modifier = Modifier
+                        .size(120.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = state.currentBackground.gradientColors
+                            )
+                        )
+                        .border(
+                            width = state.currentFrame.borderWidth,
+                            color = state.currentFrame.borderColor,
+                            shape = CircleShape
+                        )
+                        .clickable { onFrameClick() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    // Icono Cliqueable
+                    Box(
+                        modifier = Modifier
+                            .size(80.dp)
+                            .clip(CircleShape)
+                            .clickable { onIconClick() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = avatar.icon,
+                            contentDescription = "Avatar actual: ${avatar.name}",
+                            tint = avatar.themeColor,
+                            modifier = Modifier.size(64.dp)
+                        )
+                        
+                        // Indicador de edición sutil
+                        Surface(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .offset(x = 8.dp, y = 8.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            tonalElevation = 2.dp,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Editar ícono de avatar",
+                                modifier = Modifier.padding(4.dp).size(12.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+                
+                // Badge de Nivel
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(36.dp),
+                    shadowElevation = 4.dp
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "${state.level}",
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // 7. Panel de Pruebas de Gamificación (Desarrollo)
-            GamificationDevControlsCard(
-                onSimulateSuccess = { viewModel.simulateCompletedDayWithStreak() },
-                onSimulateFailed = { viewModel.simulateFailedDayWithShield() },
-                onToggleMood = { viewModel.cycleMood() }
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            Text(
+                text = "Toca para personalizar",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
             )
 
             Spacer(modifier = Modifier.height(16.dp))
+
+            // Nombre y Rango
+            Text(
+                text = state.avatarName.ifBlank { avatar.name },
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            
+            Spacer(modifier = Modifier.height(4.dp))
+            
+            Surface(
+                onClick = onTitleClick,
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+            ) {
+                Text(
+                    text = state.currentTitle.name.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    letterSpacing = 1.2.sp,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Métricas Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                MetricItem(label = "Nivel", value = "${state.level}", icon = Icons.Default.Star, contentDescription = "Nivel del jugador")
+                MetricItem(label = "Racha", value = "${state.rachaActual} d", icon = Icons.Default.LocalFireDepartment, contentDescription = "Racha de días")
+                MetricItem(label = "Escudos", value = "${state.escudosDisponibles}/3", icon = Icons.Default.Shield, contentDescription = "Escudos disponibles")
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // XP Progress
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Nivel ${state.level}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "${state.xpInCurrentLevel} / ${state.xpRequiredForNextLevel} XP",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { animatedProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                        .clip(CircleShape),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun MetricItem(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, contentDescription: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -196,404 +458,80 @@ private fun SectionTitle(title: String) {
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 6.dp)
+        modifier = Modifier.padding(start = 4.dp)
     )
 }
 
 @Composable
-private fun AvatarHeaderCard(
-    avatar: AvatarOption,
-    avatarState: AvatarState
-) {
-    val animatedProgress by animateFloatAsState(
-        targetValue = avatarState.progressFraction,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "ProgressAnimation"
-    )
-
-    val frame = avatarState.currentFrame
-    val bg = avatarState.currentBackground
-
-    val scaleState by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "ScaleAnimation"
-    )
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.Transparent
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(colors = bg.gradientColors)
-                )
-                .padding(20.dp)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                // Contenedor Avatar + Marco Decorativo + Mood Badge + Level Badge
-                Box(
-                    contentAlignment = Alignment.BottomEnd,
-                    modifier = Modifier.padding(8.dp)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.TopStart
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(116.dp)
-                                .scale(scaleState)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.radialGradient(
-                                        colors = listOf(
-                                            avatar.themeColor.copy(alpha = 0.35f),
-                                            avatar.themeColor.copy(alpha = 0.10f)
-                                        )
-                                    )
-                                )
-                                .border(
-                                    width = frame.borderWidth,
-                                    color = frame.borderColor,
-                                    shape = CircleShape
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = avatar.icon,
-                                contentDescription = avatar.name,
-                                tint = avatar.themeColor,
-                                modifier = Modifier.size(60.dp)
-                            )
-                        }
-
-                        // Mood Badge (Arriba a la izquierda)
-                        Surface(
-                            shape = CircleShape,
-                            color = avatarState.mood.accentColor,
-                            shadowElevation = 4.dp,
-                            modifier = Modifier.size(30.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = avatarState.mood.icon,
-                                    contentDescription = avatarState.mood.title,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Level Badge (Abajo a la derecha)
-                    Surface(
-                        shape = CircleShape,
-                        color = avatarState.tierColor,
-                        shadowElevation = 4.dp,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "${avatarState.level}",
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Nombre del Avatar
-                Text(
-                    text = avatarState.avatarName.ifBlank { avatar.name },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                // Rango y Nivel
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = avatarState.tierColor.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(vertical = 4.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Star,
-                            contentDescription = null,
-                            tint = avatarState.tierColor,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Nivel ${avatarState.level} • ${avatarState.levelTitle}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Chips de Racha & Escudo
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Chip de Racha
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.LocalFireDepartment,
-                                contentDescription = "Racha",
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Racha: ${avatarState.rachaActual} días",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
-                    }
-
-                    // Chip de Escudo de Descanso
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Shield,
-                                contentDescription = "Escudos",
-                                tint = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Escudos: ${avatarState.escudosDisponibles}/3",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Mensaje Dinámico del Estado de Ánimo
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = avatarState.mood.accentColor.copy(alpha = 0.15f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "${avatarState.mood.title}: ${avatarState.mood.description}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = avatarState.mood.accentColor,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(8.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Barra de Progreso
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Progreso al Nivel ${avatarState.level + 1}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "${avatarState.xpInCurrentLevel} / ${avatarState.xpRequiredForNextLevel} XP",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = avatarState.tierColor
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    LinearProgressIndicator(
-                        progress = { animatedProgress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(10.dp)
-                            .clip(RoundedCornerShape(50)),
-                        color = avatarState.tierColor,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AvatarNameInput(
-    name: String,
-    onNameChange: (String) -> Unit
-) {
+private fun AvatarNameInput(name: String, onNameChange: (String) -> Unit) {
     OutlinedTextField(
         value = name,
         onValueChange = { if (it.length <= 20) onNameChange(it) },
-        label = { Text("Nombre de tu Avatar") },
-        placeholder = { Text("Ej. Buscador Zen") },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Default.Edit,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        },
-        supportingText = {
-            Text(
-                text = "${name.length} / 20",
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.End
-            )
-        },
-        singleLine = true,
+        label = { Text("Nombre de Usuario") },
+        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
         shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+        )
     )
 }
 
 @Composable
-private fun AvatarGridSection(
+private fun AvatarRowSection(
     selectedId: String,
     onAvatarSelected: (String) -> Unit
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(260.dp),
-        contentPadding = PaddingValues(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    val listState = rememberLazyListState()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(AvatarDefaults.AVATAR_LIST) { avatar ->
-            val isSelected = avatar.id == selectedId
-
-            val scale by animateFloatAsState(
-                targetValue = if (isSelected) 1.06f else 1.0f,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-                label = "GridItemScale"
-            )
-
-            val borderColor by animateColorAsState(
-                targetValue = if (isSelected) avatar.themeColor else Color.Transparent,
-                label = "GridItemBorder"
-            )
-
-            Card(
-                modifier = Modifier
-                    .scale(scale)
-                    .clickable { onAvatarSelected(avatar.id) },
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isSelected) {
-                        avatar.themeColor.copy(alpha = 0.15f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                    }
-                ),
-                border = if (isSelected) BorderStroke(2.dp, borderColor) else null
-            ) {
-                Box(
+        LazyRow(
+            state = listState,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(AvatarDefaults.AVATAR_LIST) { avatar ->
+                val isSelected = avatar.id == selectedId
+                Card(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    contentAlignment = Alignment.TopEnd
+                        .width(110.dp)
+                        .clickable { onAvatarSelected(avatar.id) }
+                        .scale(if (isSelected) 1.05f else 1f),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                    ),
+                    border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(CircleShape)
-                                .background(avatar.themeColor.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = avatar.icon,
-                                contentDescription = avatar.name,
-                                tint = avatar.themeColor,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
+                        Icon(
+                            imageVector = avatar.icon,
+                            contentDescription = "Seleccionar Icono ${avatar.name}",
+                            tint = if (isSelected) MaterialTheme.colorScheme.primary else avatar.themeColor,
+                            modifier = Modifier.size(36.dp)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = avatar.name,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            textAlign = TextAlign.Center,
                             maxLines = 1,
-                            color = MaterialTheme.colorScheme.onSurface
+                            textAlign = TextAlign.Center
                         )
-                    }
-
-                    if (isSelected) {
-                        Box(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clip(CircleShape)
-                                .background(avatar.themeColor),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
                     }
                 }
             }
         }
+        HorizontalScrollIndicator(listState = listState)
     }
 }
 
@@ -603,88 +541,66 @@ private fun FrameSelectorSection(
     userLevel: Int,
     onFrameSelected: (AvatarFrame) -> Unit
 ) {
-    LazyRow(
+    val listState = rememberLazyListState()
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(AvatarFrameDefaults.FRAME_LIST) { frame ->
-            val isUnlocked = userLevel >= frame.minLevelRequired
-            val isSelected = frame.id == selectedFrameId
+        LazyRow(
+            state = listState,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(AvatarFrameDefaults.FRAME_LIST) { frame ->
+                val isUnlocked = userLevel >= frame.minLevelRequired
+                val isSelected = frame.id == selectedFrameId
 
-            Card(
-                modifier = Modifier
-                    .width(110.dp)
-                    .clickable { onFrameSelected(frame) },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isSelected) {
-                        frame.borderColor.copy(alpha = 0.15f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                    }
-                ),
-                border = if (isSelected) BorderStroke(2.dp, frame.borderColor) else null
-            ) {
-                Column(
+                Card(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .width(100.dp)
+                        .clickable(enabled = isUnlocked) { onFrameSelected(frame) }
+                        .scale(if (isSelected) 1.05f else 1f),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                    ),
+                    border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(50.dp)
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .border(
-                                    width = frame.borderWidth,
-                                    color = if (isUnlocked) frame.borderColor else MaterialTheme.colorScheme.outline,
-                                    shape = CircleShape
-                                )
-                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
-                        )
-
-                        if (!isUnlocked) {
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.Black.copy(alpha = 0.6f),
-                                modifier = Modifier.size(44.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.Lock,
-                                        contentDescription = "Bloqueado",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
+                        Box(contentAlignment = Alignment.Center) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .border(
+                                        frame.borderWidth,
+                                        if (isUnlocked) frame.borderColor else Color.Gray,
+                                        CircleShape
                                     )
-                                }
-                            }
+                            )
+                            if (!isUnlocked) Icon(
+                                Icons.Default.Lock,
+                                contentDescription = "Marco bloqueado",
+                                modifier = Modifier.size(16.dp),
+                                tint = Color.Gray
+                            )
                         }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = frame.name,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center
+                        )
                     }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = frame.name,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1
-                    )
-
-                    Text(
-                        text = if (isUnlocked) "Desbloqueado" else "Nivel ${frame.minLevelRequired}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isUnlocked) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error,
-                        fontSize = 10.sp
-                    )
                 }
             }
         }
+        HorizontalScrollIndicator(listState = listState)
     }
 }
 
@@ -694,159 +610,205 @@ private fun BackgroundSelectorSection(
     userLevel: Int,
     onBackgroundSelected: (AvatarBackground) -> Unit
 ) {
-    LazyRow(
+    val listState = rememberLazyListState()
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(AvatarBackgroundDefaults.BACKGROUND_LIST) { bg ->
-            val isUnlocked = userLevel >= bg.minLevelRequired
-            val isSelected = bg.id == selectedBackgroundId
+        LazyRow(
+            state = listState,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(AvatarBackgroundDefaults.BACKGROUND_LIST) { bg ->
+                val isUnlocked = userLevel >= bg.minLevelRequired
+                val isSelected = bg.id == selectedBackgroundId
 
-            Card(
-                modifier = Modifier
-                    .width(110.dp)
-                    .clickable { onBackgroundSelected(bg) },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                ),
-                border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-            ) {
-                Column(
+                Card(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .width(120.dp)
+                        .clickable(enabled = isUnlocked) { onBackgroundSelected(bg) }
+                        .scale(if (isSelected) 1.05f else 1f),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                    ),
+                    border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(50.dp)
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Brush.verticalGradient(bg.gradientColors))
-                                .border(1.dp, Color.Gray.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                        )
-
-                        if (!isUnlocked) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color.Black.copy(alpha = 0.6f),
-                                modifier = Modifier.size(44.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.Lock,
-                                        contentDescription = "Bloqueado",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
+                                .size(60.dp, 40.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Brush.verticalGradient(bg.gradientColors)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (!isUnlocked) Icon(
+                                Icons.Default.Lock,
+                                contentDescription = "Fondo bloqueado",
+                                modifier = Modifier.size(16.dp),
+                                tint = Color.Gray.copy(alpha = 0.8f)
+                            )
                         }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = bg.name,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center
+                        )
                     }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = bg.name,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1
-                    )
-
-                    Text(
-                        text = if (isUnlocked) "Desbloqueado" else "Nivel ${bg.minLevelRequired}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isUnlocked) Color(0xFF10B981) else Color(0xFFEF4444),
-                        fontSize = 10.sp
-                    )
                 }
             }
         }
+        HorizontalScrollIndicator(listState = listState)
     }
 }
 
 @Composable
-private fun GamificationDevControlsCard(
-    onSimulateSuccess: () -> Unit,
-    onSimulateFailed: () -> Unit,
-    onToggleMood: () -> Unit
+private fun TitleSelectorSection(
+    selectedTitleId: String,
+    userLevel: Int,
+    onTitleSelected: (String) -> Unit
 ) {
-    Card(
+    val listState = rememberLazyListState()
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
+        LazyRow(
+            state = listState,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
-                text = "🧪 Panel de Pruebas (Gamificación & Racha)",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
+            items(AvatarTitleDefaults.TITLES) { title ->
+                val isUnlocked = userLevel >= title.requiredLevel
+                val isSelected = title.id == selectedTitleId
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedButton(
-                onClick = onSimulateSuccess,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Bolt,
-                    contentDescription = null,
-                    tint = Color(0xFFF59E0B),
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Completar día (+1 Racha)")
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedButton(
-                onClick = onSimulateFailed,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Shield,
-                    contentDescription = null,
-                    tint = Color(0xFFEF4444),
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Simular día fallido (Probar Escudo)")
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedButton(
-                onClick = onToggleMood,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Cambiar estado de ánimo")
+                Card(
+                    modifier = Modifier
+                        .width(160.dp)
+                        .clickable(enabled = isUnlocked) { onTitleSelected(title.id) }
+                        .scale(if (isSelected) 1.05f else 1f),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer 
+                                         else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                    ),
+                    border = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        if (!isUnlocked) {
+                            Icon(
+                                Icons.Default.Lock,
+                                contentDescription = "Título bloqueado",
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Nivel ${title.requiredLevel}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.EmojiEvents,
+                                contentDescription = "Título desbloqueado",
+                                modifier = Modifier.size(20.dp),
+                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        
+                        Spacer(modifier = Modifier.height(8.dp))
+                        
+                        Text(
+                            text = title.name,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            minLines = 2
+                        )
+                    }
+                }
             }
         }
+        HorizontalScrollIndicator(listState = listState)
+    }
+}
+
+@Composable
+fun HorizontalScrollIndicator(
+    listState: LazyListState,
+    modifier: Modifier = Modifier
+) {
+    val scrollProgress by remember {
+        derivedStateOf {
+            val layoutInfo = listState.layoutInfo
+            val visibleItems = layoutInfo.visibleItemsInfo
+            if (visibleItems.isEmpty()) return@derivedStateOf 0f
+
+            val totalItems = layoutInfo.totalItemsCount
+            val firstItem = visibleItems.first()
+            
+            // Optimization: Use fixed item size from the first visible item 
+            // instead of iterating through all visible items.
+            val itemSize = firstItem.size.toFloat()
+            val totalWidth = itemSize * totalItems
+            val viewportWidth = (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset).toFloat()
+            
+            val maxScroll = (totalWidth - viewportWidth).coerceAtLeast(1f)
+            val currentScroll = (listState.firstVisibleItemIndex * itemSize) + listState.firstVisibleItemScrollOffset
+
+            (currentScroll / maxScroll).coerceIn(0f, 1f)
+        }
+    }
+
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+    val thumbColor = MaterialTheme.colorScheme.primary
+
+    Canvas(
+        modifier = modifier
+            .width(64.dp)
+            .height(6.dp)
+    ) {
+        val trackWidth = size.width
+        val trackHeight = size.height
+        val thumbWidth = trackWidth * 0.3f
+
+        // Draw track
+        drawRoundRect(
+            color = trackColor,
+            size = size,
+            cornerRadius = CornerRadius(trackHeight / 2)
+        )
+
+        // Draw thumb
+        val thumbX = scrollProgress * (trackWidth - thumbWidth)
+        drawRoundRect(
+            color = thumbColor,
+            topLeft = Offset(x = thumbX, y = 0f),
+            size = Size(width = thumbWidth, height = trackHeight),
+            cornerRadius = CornerRadius(trackHeight / 2)
+        )
+    }
+}
+
+// Factory para asegurar que el ViewModel use la misma instancia si es necesario
+class AvatarViewModelFactory(private val application: android.app.Application) : androidx.lifecycle.ViewModelProvider.Factory {
+    override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+        return AvatarViewModel(application) as T
     }
 }

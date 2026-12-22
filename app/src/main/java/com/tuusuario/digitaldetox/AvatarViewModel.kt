@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -34,6 +35,7 @@ class AvatarViewModel(application: Application) : AndroidViewModel(application) 
                         escudosDisponibles = prefs.escudosDisponibles,
                         selectedFrameId = prefs.selectedFrameId,
                         selectedBackgroundId = prefs.selectedBackgroundId,
+                        selectedTitleId = prefs.selectedTitleId,
                         mood = loadedMood
                     )
                 }
@@ -45,6 +47,28 @@ class AvatarViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(selectedAvatarId = id) }
     }
 
+    fun selectTitle(titleId: String) {
+        val title = AvatarTitleDefaults.getById(titleId)
+        val currentLevel = _uiState.value.level
+        
+        if (currentLevel >= title.requiredLevel) {
+            _uiState.update { 
+                it.copy(
+                    selectedTitleId = titleId,
+                    isSaved = true,
+                    snackbarMessage = "🏆 Título '${title.name}' equipado"
+                ) 
+            }
+        } else {
+            _uiState.update {
+                it.copy(
+                    isSaved = true,
+                    snackbarMessage = "🔒 '${title.name}' requiere Nivel ${title.requiredLevel}"
+                )
+            }
+        }
+    }
+
     fun updateAvatarName(name: String) {
         _uiState.update { it.copy(avatarName = name) }
     }
@@ -52,7 +76,13 @@ class AvatarViewModel(application: Application) : AndroidViewModel(application) 
     fun selectFrame(frame: AvatarFrame) {
         val currentLevel = _uiState.value.level
         if (currentLevel >= frame.minLevelRequired) {
-            _uiState.update { it.copy(selectedFrameId = frame.id) }
+            _uiState.update { 
+                it.copy(
+                    selectedFrameId = frame.id,
+                    isSaved = true,
+                    snackbarMessage = "✨ Marco '${frame.name}' seleccionado"
+                ) 
+            }
         } else {
             _uiState.update {
                 it.copy(
@@ -66,7 +96,13 @@ class AvatarViewModel(application: Application) : AndroidViewModel(application) 
     fun selectBackground(bg: AvatarBackground) {
         val currentLevel = _uiState.value.level
         if (currentLevel >= bg.minLevelRequired) {
-            _uiState.update { it.copy(selectedBackgroundId = bg.id) }
+            _uiState.update { 
+                it.copy(
+                    selectedBackgroundId = bg.id,
+                    isSaved = true,
+                    snackbarMessage = "🌅 Fondo '${bg.name}' seleccionado"
+                ) 
+            }
         } else {
             _uiState.update {
                 it.copy(
@@ -95,9 +131,16 @@ class AvatarViewModel(application: Application) : AndroidViewModel(application) 
         if (isSaving) return
         
         val current = _uiState.value
-        if (current.avatarName.isBlank()) {
+        if (current.avatarName.trim().isBlank()) {
             _uiState.update { 
                 it.copy(isSaved = true, snackbarMessage = "⚠️ El nombre no puede estar vacío") 
+            }
+            return
+        }
+
+        if (current.avatarName.length > 20) {
+            _uiState.update { 
+                it.copy(isSaved = true, snackbarMessage = "⚠️ El nombre es demasiado largo (máx. 20)")
             }
             return
         }
@@ -109,12 +152,13 @@ class AvatarViewModel(application: Application) : AndroidViewModel(application) 
                     avatarId = current.selectedAvatarId,
                     avatarName = current.avatarName,
                     selectedFrameId = current.selectedFrameId,
-                    selectedBackgroundId = current.selectedBackgroundId
+                    selectedBackgroundId = current.selectedBackgroundId,
+                    selectedTitleId = current.selectedTitleId
                 )
                 _uiState.update {
                     it.copy(
                         isSaved = true,
-                        snackbarMessage = "¡Personalización de '${current.avatarName}' guardada!"
+                        snackbarMessage = "¡Cambio Realizado!"
                     )
                 }
             } catch (e: Exception) {
@@ -127,7 +171,7 @@ class AvatarViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun simulateCompletedDayWithStreak() {
+    fun completeDaySuccessfully() {
         val current = _uiState.value
         val oldLevel = current.level
         val newDays = current.diasCompletados + 1
@@ -153,6 +197,17 @@ class AvatarViewModel(application: Application) : AndroidViewModel(application) 
                 escudosDisponibles = newShields,
                 moodName = newMood.name
             )
+            
+            // Registrar estadísticas globales
+            val statsRepo = StatsRepository(getApplication())
+            statsRepo.recordCompletion(8f, newStreak)
+
+            // Lógica de Logros
+            if (newDays >= 1) statsRepo.unlockAchievement("first_night")
+            if (newStreak >= 3) statsRepo.unlockAchievement("streak_3")
+            if (newStreak >= 7) statsRepo.unlockAchievement("weekly_warrior")
+            if (newDays >= 10) statsRepo.unlockAchievement("iron_mind")
+            if (newLevel >= 5) statsRepo.unlockAchievement("silence_master")
 
             if (newLevel > oldLevel) {
                 NotificationHelper(getApplication()).showLevelUpNotification(current.avatarName, newLevel)
@@ -173,7 +228,7 @@ class AvatarViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun simulateFailedDayWithShield() {
+    fun failDay() {
         val current = _uiState.value
         if (current.escudosDisponibles > 0) {
             val newShields = current.escudosDisponibles - 1

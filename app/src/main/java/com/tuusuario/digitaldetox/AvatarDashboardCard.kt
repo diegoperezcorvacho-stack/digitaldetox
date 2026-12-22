@@ -1,5 +1,6 @@
 package com.tuusuario.digitaldetox
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,132 +23,136 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/**
+ * AvatarDashboardCard muestra un resumen dinámico del progreso del usuario en la pantalla de Inicio.
+ * Utiliza el estado compartido de AvatarViewModel para asegurar sincronización en tiempo real
+ * con la pantalla de personalización.
+ */
 @Composable
 fun AvatarDashboardCard(
     viewModel: AvatarViewModel,
     onNavigateToSelector: () -> Unit
 ) {
+    // Recolectamos el estado del ViewModel compartido (Activity Scope)
     val uiState by viewModel.uiState.collectAsState()
+    
+    val currentAvatar = uiState.currentAvatar
+    val currentFrame = uiState.currentFrame
+    val currentBackground = uiState.currentBackground
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
             .clickable { onNavigateToSelector() },
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = MaterialTheme.colorScheme.surface,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
         Row(
             modifier = Modifier
-                .padding(16.dp)
+                .padding(20.dp)
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Avatar Preview Circle
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(uiState.currentBackground.gradientColors)
-                    )
-                    .border(
-                        width = uiState.currentFrame.borderWidth / 2,
-                        color = uiState.currentFrame.borderColor,
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = uiState.mood.icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    tint = uiState.mood.accentColor
-                )
-                
-                // Mood Badge
-                Surface(
+            // Visual del Avatar: Sincronizado con ProfileHeroCard
+            Box(contentAlignment = Alignment.BottomEnd) {
+                // Contenedor con Fondo y Marco dinámico
+                Box(
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(24.dp),
-                    shape = CircleShape,
-                    color = uiState.mood.accentColor,
-                    tonalElevation = 4.dp
+                        .size(68.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.verticalGradient(colors = currentBackground.gradientColors)
+                        )
+                        .border(
+                            width = currentFrame.borderWidth.div(2f),
+                            color = currentFrame.borderColor,
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
+                    // Ícono del Avatar dinámico
                     Icon(
-                        imageVector = uiState.mood.icon,
-                        contentDescription = null,
-                        modifier = Modifier.padding(4.dp),
-                        tint = Color.White
+                        imageVector = currentAvatar.icon,
+                        contentDescription = "Avatar: ${currentAvatar.name}",
+                        modifier = Modifier.size(38.dp),
+                        tint = currentAvatar.themeColor
                     )
+                }
+                
+                // Badge de Nivel dinámico
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                    shadowElevation = 4.dp,
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surface)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "${uiState.level}",
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 10.sp
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            // Info Column
+            // Información de Usuario y Progreso
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = uiState.avatarName,
+                    text = uiState.avatarName.ifBlank { currentAvatar.name },
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
                 )
+                
                 Text(
-                    text = "${uiState.levelTitle} • Nivel ${uiState.level}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = uiState.tierColor
+                    text = uiState.currentTitle.name.uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.sp
                 )
                 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 
-                // XP Progress Bar
+                // Barra de Progreso XP
                 LinearProgressIndicator(
                     progress = { uiState.progressFraction },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp)),
-                    color = uiState.tierColor,
-                    trackColor = uiState.tierColor.copy(alpha = 0.2f)
+                        .height(8.dp)
+                        .clip(CircleShape),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                // Streak and Shields Row
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.LocalFireDepartment,
-                            contentDescription = "Racha",
-                            tint = Color(0xFFFF5722),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "${uiState.rachaActual} días",
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(start = 4.dp)
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Shield,
-                            contentDescription = "Escudos",
-                            tint = Color(0xFF2196F3),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "${uiState.escudosDisponibles} escudos",
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(start = 4.dp)
-                        )
-                    }
-                }
+            }
+            
+            Spacer(modifier = Modifier.width(12.dp))
+            
+            // Indicador de Racha (Visualización rápida)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    imageVector = Icons.Default.LocalFireDepartment,
+                    contentDescription = "Racha actual",
+                    tint = Color(0xFFFF5722),
+                    modifier = Modifier.size(26.dp)
+                )
+                Text(
+                    text = "${uiState.rachaActual}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Black
+                )
             }
         }
     }

@@ -23,6 +23,7 @@ data class AvatarPreferences(
     val escudosDisponibles: Int,
     val selectedFrameId: String,
     val selectedBackgroundId: String,
+    val selectedTitleId: String,
     val moodName: String
 )
 
@@ -36,6 +37,7 @@ class AvatarPreferencesRepository(private val context: Context) {
         private val KEY_ESCUDOS_DISPONIBLES = intPreferencesKey("escudos_disponibles")
         private val KEY_SELECTED_FRAME_ID = stringPreferencesKey("selected_frame_id")
         private val KEY_SELECTED_BACKGROUND_ID = stringPreferencesKey("selected_background_id")
+        private val KEY_SELECTED_TITLE_ID = stringPreferencesKey("selected_title_id")
         private val KEY_AVATAR_MOOD = stringPreferencesKey("avatar_mood")
     }
 
@@ -56,6 +58,7 @@ class AvatarPreferencesRepository(private val context: Context) {
                 escudosDisponibles = prefs[KEY_ESCUDOS_DISPONIBLES] ?: 0,
                 selectedFrameId = prefs[KEY_SELECTED_FRAME_ID] ?: "frame_basic",
                 selectedBackgroundId = prefs[KEY_SELECTED_BACKGROUND_ID] ?: "bg_zen_light",
+                selectedTitleId = prefs[KEY_SELECTED_TITLE_ID] ?: "init_silence",
                 moodName = prefs[KEY_AVATAR_MOOD] ?: AvatarMood.ENERGIZADO.name
             )
         }
@@ -64,13 +67,15 @@ class AvatarPreferencesRepository(private val context: Context) {
         avatarId: String,
         avatarName: String,
         selectedFrameId: String,
-        selectedBackgroundId: String
+        selectedBackgroundId: String,
+        selectedTitleId: String
     ) {
         context.avatarDataStore.edit { prefs ->
             prefs[KEY_AVATAR_ID] = avatarId
             prefs[KEY_AVATAR_NAME] = avatarName
             prefs[KEY_SELECTED_FRAME_ID] = selectedFrameId
             prefs[KEY_SELECTED_BACKGROUND_ID] = selectedBackgroundId
+            prefs[KEY_SELECTED_TITLE_ID] = selectedTitleId
         }
     }
 

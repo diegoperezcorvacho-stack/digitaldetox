@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Fondo circular sutil (opcional, para mejor contraste) -->
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/primary_light" />
+        </shape>
+    </item>
+    <!-- Logo de la app con margen para evitar cortes en la máscara de Android 12+ -->
+    <item
+        android:drawable="@mipmap/ic_launcher_foreground"
+        android:top="24dp"
+        android:bottom="24dp"
+        android:left="24dp"
+        android:right="24dp" />
+</layer-list>

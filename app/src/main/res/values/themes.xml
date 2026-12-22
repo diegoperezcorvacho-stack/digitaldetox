@@ -8,6 +8,12 @@
 
     <style name="Theme.DigitalDetox" parent="Base.Theme.DigitalDetox" />
 
+    <style name="Theme.App.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/background_light</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.DigitalDetox</item>
+    </style>
+
     <!-- Dark Theme Overrides -->
     <style name="Theme.DigitalDetox.Dark" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/primary_dark</item>
