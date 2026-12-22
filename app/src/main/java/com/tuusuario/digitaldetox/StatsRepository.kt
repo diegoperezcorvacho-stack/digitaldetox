@@ -59,14 +59,28 @@ class StatsRepository(private val context: Context) {
                 prefs[Keys.BEST_STREAK] = streak
             }
 
-            // Update weekly (shift and add to end for simplicity or handle by day of week)
-            // For now, let's just update the "today" value in a 7-slot array if we want it simple.
-            // Better: update the last value or shift.
+            // Update weekly activity based on day of week (0=Mon, ..., 6=Sun)
+            val calendar = java.util.Calendar.getInstance()
+            // Calendar.DAY_OF_WEEK: Sunday=1, Monday=2...
+            val dayOfWeek = calendar.get(java.util.Calendar.DAY_OF_WEEK)
+            val index = when(dayOfWeek) {
+                java.util.Calendar.MONDAY -> 0
+                java.util.Calendar.TUESDAY -> 1
+                java.util.Calendar.WEDNESDAY -> 2
+                java.util.Calendar.THURSDAY -> 3
+                java.util.Calendar.FRIDAY -> 4
+                java.util.Calendar.SATURDAY -> 5
+                java.util.Calendar.SUNDAY -> 6
+                else -> 0
+            }
+
             val weeklyString = prefs[Keys.WEEKLY_HOURS] ?: "0,0,0,0,0,0,0"
             val weeklyList = weeklyString.split(",").map { it.toFloatOrNull() ?: 0f }.toMutableList()
-            if (weeklyList.size >= 7) {
-                weeklyList[weeklyList.size - 1] = (weeklyList.last() + hours).coerceAtMost(24f)
-            }
+            
+            // Ensure list has 7 elements
+            while (weeklyList.size < 7) weeklyList.add(0f)
+            
+            weeklyList[index] = (weeklyList[index] + hours).coerceAtMost(24f)
             prefs[Keys.WEEKLY_HOURS] = weeklyList.joinToString(",")
         }
     }

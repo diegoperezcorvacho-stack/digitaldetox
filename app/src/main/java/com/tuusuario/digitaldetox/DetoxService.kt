@@ -154,12 +154,10 @@ class DetoxService : Service() {
                 secondsRemaining--
                 updateNotification(formatTime(secondsRemaining))
                 
-                // Optimization: Update SharedPreferences every 5 seconds to reduce Disk I/O
-                if (secondsRemaining % 5 == 0 || secondsRemaining <= 0) {
-                    getSharedPreferences("DetoxPrefs", MODE_PRIVATE).edit {
-                        putLong("seconds_remaining", secondsRemaining.toLong())
-                        putBoolean("is_preview", isPreviewMode)
-                    }
+                // Update SharedPreferences every second for UI fluidity
+                getSharedPreferences("DetoxPrefs", MODE_PRIVATE).edit {
+                    putLong("seconds_remaining", secondsRemaining.toLong())
+                    putBoolean("is_preview", isPreviewMode)
                 }
 
                 if (secondsRemaining <= 0) {
@@ -172,11 +170,15 @@ class DetoxService : Service() {
     private fun onDetoxComplete() {
         val prefs = getSharedPreferences("DetoxPrefs", MODE_PRIVATE)
         prefs.edit { 
-            putBoolean("detox_success_pending", true)
+            if (!isPreviewMode) {
+                putBoolean("detox_success_pending", true)
+            }
             putLong("seconds_remaining", -1)
         }
         
-        showCompletionNotification()
+        if (!isPreviewMode) {
+            showCompletionNotification()
+        }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -187,6 +189,9 @@ class DetoxService : Service() {
         
         getSharedPreferences("DetoxPrefs", MODE_PRIVATE).edit {
             putLong("seconds_remaining", -1)
+            if (!isPreviewMode) {
+                putBoolean("detox_failure_pending", true)
+            }
         }
         
         val notificationManager = getSystemService(NotificationManager::class.java)
@@ -212,8 +217,8 @@ class DetoxService : Service() {
                 delay(1000)
                 graceSeconds--
             }
-            // Si termina el tiempo, se consume un escudo y se detiene
-            consumeShieldAndStop()
+            // Si termina el tiempo, se detiene el monitoreo (el ViewModel consumirá el escudo)
+            stopMonitoring("Periodo de gracia agotado. El monitoreo se detuvo.")
         }
     }
 
@@ -221,23 +226,6 @@ class DetoxService : Service() {
         graceJob?.cancel()
         isGracePeriodActive = false
         updateNotification(formatTime(secondsRemaining))
-    }
-
-    private suspend fun consumeShieldAndStop() {
-        // Consumir escudo en el repositorio
-        val currentPrefs = avatarRepository.avatarPreferencesFlow.first()
-        val newShields = (currentPrefs.escudosDisponibles - 1).coerceAtLeast(0)
-        
-        // Mantener la racha pero marcar el día como no completado aún (el ViewModel lo manejará si se llama a failDay)
-        // Pero aquí simplemente restamos el escudo y detenemos el servicio con error.
-        avatarRepository.updateStreakAndShields(
-            diasCompletados = currentPrefs.diasCompletados,
-            rachaActual = currentPrefs.rachaActual,
-            escudosDisponibles = newShields,
-            moodName = AvatarMood.CANSADO.name
-        )
-
-        stopMonitoring("Periodo de gracia agotado. Se consumió 1 escudo y el monitoreo se detuvo.")
     }
 
     private fun updateGraceNotification(secondsLeft: Int) {

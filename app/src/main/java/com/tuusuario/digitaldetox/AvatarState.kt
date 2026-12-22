@@ -13,7 +13,8 @@ data class AvatarState(
     val selectedTitleId: String = "init_silence",
     val mood: AvatarMood = AvatarMood.ENERGIZADO,
     val isSaved: Boolean = false,
-    val snackbarMessage: String = ""
+    val snackbarMessage: String = "",
+    val levelUpPending: Boolean = false
 ) {
     val totalXp: Int get() = diasCompletados * 100
 

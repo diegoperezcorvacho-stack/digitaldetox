@@ -1,5 +1,6 @@
 package com.tuusuario.digitaldetox
 
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -30,7 +31,7 @@ fun ModernTimer(
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
-        animationSpec = tween(durationMillis = 500),
+        animationSpec = tween(durationMillis = 1000, easing = LinearEasing),
         label = "timerProgress"
     )
 

@@ -1,10 +1,8 @@
 package com.tuusuario.digitaldetox
 
 import android.os.Bundle
-import android.view.View
-import android.widget.FrameLayout
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
@@ -17,20 +15,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -114,10 +108,9 @@ fun MainScreen(settingsViewModel: SettingsViewModel) {
     var currentScreen by remember { mutableStateOf("home") }
     
     val statsViewModel: StatsViewModel = viewModel()
+    val avatarViewModel: AvatarViewModel = viewModel()
     
-    // Estos fragments ya usan activityViewModels(), no necesitan parámetros extra
-    val homeFragment = remember { MainMonitoringFragment() }
-    val avatarFragment = remember { AvatarFragment() }
+    var activeCelebration by remember { mutableStateOf<CelebrationType?>(null) }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -214,37 +207,22 @@ fun MainScreen(settingsViewModel: SettingsViewModel) {
                 .fillMaxSize()
             ) {
                 when (currentScreen) {
-                    "home" -> FragmentContainer(fragment = homeFragment)
+                    "home" -> HomeScreen(
+                        avatarViewModel = avatarViewModel,
+                        onCelebrate = { activeCelebration = it }
+                    )
                     "stats" -> StatsScreen(viewModel = statsViewModel)
-                    "profile" -> FragmentContainer(fragment = avatarFragment)
+                    "profile" -> AvatarSelectorScreen(viewModel = avatarViewModel)
                     "settings" -> SettingsScreen(viewModel = settingsViewModel)
+                }
+
+                activeCelebration?.let { celebration ->
+                    CelebrationDialog(
+                        type = celebration,
+                        onDismiss = { activeCelebration = null }
+                    )
                 }
             }
         }
     }
-}
-
-@Composable
-fun FragmentContainer(
-    fragment: Fragment,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val fragmentManager = (context as? FragmentActivity)?.supportFragmentManager
-    
-    AndroidView(
-        factory = { ctx ->
-            androidx.fragment.app.FragmentContainerView(ctx).apply {
-                id = R.id.fragment_container_view
-            }
-        },
-        update = { view ->
-            fragmentManager?.beginTransaction()?.apply {
-                replace(view.id, fragment, fragment.javaClass.simpleName)
-                setReorderingAllowed(true)
-                commitAllowingStateLoss()
-            }
-        },
-        modifier = modifier.fillMaxSize()
-    )
 }

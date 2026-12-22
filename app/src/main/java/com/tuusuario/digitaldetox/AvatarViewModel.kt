@@ -211,6 +211,7 @@ class AvatarViewModel(application: Application) : AndroidViewModel(application) 
 
             if (newLevel > oldLevel) {
                 NotificationHelper(getApplication()).showLevelUpNotification(current.avatarName, newLevel)
+                _uiState.update { it.copy(levelUpPending = true) }
             }
 
             val msg = when {
@@ -271,6 +272,6 @@ class AvatarViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun clearSnackbarMessage() {
-        _uiState.update { it.copy(isSaved = false, snackbarMessage = "") }
+        _uiState.update { it.copy(isSaved = false, snackbarMessage = "", levelUpPending = false) }
     }
 }

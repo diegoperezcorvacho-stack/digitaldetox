@@ -31,7 +31,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -76,6 +78,7 @@ fun AvatarSelectorContent(
     onSave: () -> Unit,
     onClearSnackbar: () -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     val currentAvatar = remember(state.selectedAvatarId) {
         AvatarDefaults.getById(state.selectedAvatarId)
     }
@@ -110,18 +113,22 @@ fun AvatarSelectorContent(
                 avatar = currentAvatar,
                 state = state,
                 onIconClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     activeSection = "icon"
                     showSheet = true
                 },
                 onFrameClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     activeSection = "frame"
                     showSheet = true
                 },
                 onBackgroundClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     activeSection = "background"
                     showSheet = true
                 },
                 onTitleClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     activeSection = "title"
                     showSheet = true
                 }
@@ -137,7 +144,10 @@ fun AvatarSelectorContent(
 
             // 5. Botón Guardar
             Button(
-                onClick = onSave,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSave()
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -484,6 +494,7 @@ private fun AvatarRowSection(
     selectedId: String,
     onAvatarSelected: (String) -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     val listState = rememberLazyListState()
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -501,7 +512,10 @@ private fun AvatarRowSection(
                 Card(
                     modifier = Modifier
                         .width(110.dp)
-                        .clickable { onAvatarSelected(avatar.id) }
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onAvatarSelected(avatar.id)
+                        }
                         .scale(if (isSelected) 1.05f else 1f),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
@@ -541,6 +555,7 @@ private fun FrameSelectorSection(
     userLevel: Int,
     onFrameSelected: (AvatarFrame) -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     val listState = rememberLazyListState()
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -560,7 +575,10 @@ private fun FrameSelectorSection(
                 Card(
                     modifier = Modifier
                         .width(100.dp)
-                        .clickable(enabled = isUnlocked) { onFrameSelected(frame) }
+                        .clickable(enabled = isUnlocked) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onFrameSelected(frame)
+                        }
                         .scale(if (isSelected) 1.05f else 1f),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
@@ -610,6 +628,7 @@ private fun BackgroundSelectorSection(
     userLevel: Int,
     onBackgroundSelected: (AvatarBackground) -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     val listState = rememberLazyListState()
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -629,7 +648,10 @@ private fun BackgroundSelectorSection(
                 Card(
                     modifier = Modifier
                         .width(120.dp)
-                        .clickable(enabled = isUnlocked) { onBackgroundSelected(bg) }
+                        .clickable(enabled = isUnlocked) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onBackgroundSelected(bg)
+                        }
                         .scale(if (isSelected) 1.05f else 1f),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
@@ -676,6 +698,7 @@ private fun TitleSelectorSection(
     userLevel: Int,
     onTitleSelected: (String) -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     val listState = rememberLazyListState()
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -695,7 +718,10 @@ private fun TitleSelectorSection(
                 Card(
                     modifier = Modifier
                         .width(160.dp)
-                        .clickable(enabled = isUnlocked) { onTitleSelected(title.id) }
+                        .clickable(enabled = isUnlocked) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onTitleSelected(title.id)
+                        }
                         .scale(if (isSelected) 1.05f else 1f),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
