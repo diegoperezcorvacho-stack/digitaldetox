@@ -89,20 +89,40 @@ class AvatarViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    private var isSaving = false
+
     fun saveAvatarPreferences() {
+        if (isSaving) return
+        
         val current = _uiState.value
+        if (current.avatarName.isBlank()) {
+            _uiState.update { 
+                it.copy(isSaved = true, snackbarMessage = "⚠️ El nombre no puede estar vacío") 
+            }
+            return
+        }
+
+        isSaving = true
         viewModelScope.launch {
-            repository.saveAvatarSelection(
-                avatarId = current.selectedAvatarId,
-                avatarName = current.avatarName,
-                selectedFrameId = current.selectedFrameId,
-                selectedBackgroundId = current.selectedBackgroundId
-            )
-            _uiState.update {
-                it.copy(
-                    isSaved = true,
-                    snackbarMessage = "¡Personalización de '${current.avatarName}' guardada con éxito!"
+            try {
+                repository.saveAvatarSelection(
+                    avatarId = current.selectedAvatarId,
+                    avatarName = current.avatarName,
+                    selectedFrameId = current.selectedFrameId,
+                    selectedBackgroundId = current.selectedBackgroundId
                 )
+                _uiState.update {
+                    it.copy(
+                        isSaved = true,
+                        snackbarMessage = "¡Personalización de '${current.avatarName}' guardada!"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { 
+                    it.copy(isSaved = true, snackbarMessage = "❌ Error al guardar") 
+                }
+            } finally {
+                isSaving = false
             }
         }
     }
@@ -133,6 +153,10 @@ class AvatarViewModel(application: Application) : AndroidViewModel(application) 
                 escudosDisponibles = newShields,
                 moodName = newMood.name
             )
+
+            if (newLevel > oldLevel) {
+                NotificationHelper(getApplication()).showLevelUpNotification(current.avatarName, newLevel)
+            }
 
             val msg = when {
                 shieldAwarded -> "🛡️ ¡RACHA DE $newStreak DÍAS! Ganaste 1 Escudo de Descanso 🎉"

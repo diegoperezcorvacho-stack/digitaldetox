@@ -4,11 +4,14 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
 private val Context.avatarDataStore: DataStore<Preferences> by preferencesDataStore(name = "avatar_preferences")
 
@@ -36,18 +39,26 @@ class AvatarPreferencesRepository(private val context: Context) {
         private val KEY_AVATAR_MOOD = stringPreferencesKey("avatar_mood")
     }
 
-    val avatarPreferencesFlow: Flow<AvatarPreferences> = context.avatarDataStore.data.map { prefs ->
-        AvatarPreferences(
-            avatarId = prefs[KEY_AVATAR_ID] ?: "zen_monk",
-            avatarName = prefs[KEY_AVATAR_NAME] ?: "Buscador Zen",
-            diasCompletados = prefs[KEY_DIAS_COMPLETADOS] ?: 0,
-            rachaActual = prefs[KEY_RACHA_ACTUAL] ?: 0,
-            escudosDisponibles = prefs[KEY_ESCUDOS_DISPONIBLES] ?: 0,
-            selectedFrameId = prefs[KEY_SELECTED_FRAME_ID] ?: "frame_basic",
-            selectedBackgroundId = prefs[KEY_SELECTED_BACKGROUND_ID] ?: "bg_zen_light",
-            moodName = prefs[KEY_AVATAR_MOOD] ?: AvatarMood.ENERGIZADO.name
-        )
-    }
+    val avatarPreferencesFlow: Flow<AvatarPreferences> = context.avatarDataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { prefs ->
+            AvatarPreferences(
+                avatarId = prefs[KEY_AVATAR_ID] ?: "zen_monk",
+                avatarName = prefs[KEY_AVATAR_NAME] ?: "Buscador Zen",
+                diasCompletados = prefs[KEY_DIAS_COMPLETADOS] ?: 0,
+                rachaActual = prefs[KEY_RACHA_ACTUAL] ?: 0,
+                escudosDisponibles = prefs[KEY_ESCUDOS_DISPONIBLES] ?: 0,
+                selectedFrameId = prefs[KEY_SELECTED_FRAME_ID] ?: "frame_basic",
+                selectedBackgroundId = prefs[KEY_SELECTED_BACKGROUND_ID] ?: "bg_zen_light",
+                moodName = prefs[KEY_AVATAR_MOOD] ?: AvatarMood.ENERGIZADO.name
+            )
+        }
 
     suspend fun saveAvatarSelection(
         avatarId: String,

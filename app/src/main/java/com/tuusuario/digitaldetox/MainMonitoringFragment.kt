@@ -18,10 +18,18 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.progressindicator.CircularProgressIndicator
+import java.util.Calendar
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 class MainMonitoringFragment : Fragment() {
 
@@ -31,6 +39,9 @@ class MainMonitoringFragment : Fragment() {
     private lateinit var ivIllustration: ImageView
     private lateinit var cardMessage: MaterialCardView
     private lateinit var tvMessageDetail: TextView
+    private lateinit var composeAvatarDashboard: ComposeView
+
+    private val avatarViewModel: AvatarViewModel by viewModels()
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -67,6 +78,10 @@ class MainMonitoringFragment : Fragment() {
         ivIllustration = view.findViewById(R.id.ivIllustration)
         cardMessage = view.findViewById(R.id.cardMessage)
         tvMessageDetail = view.findViewById(R.id.tvMessageDetail)
+        composeAvatarDashboard = view.findViewById(R.id.composeAvatarDashboard)
+
+        setupAvatarDashboard()
+        scheduleReminder()
 
         btnStartService.setOnClickListener {
             it.animate().scaleX(0.9f).scaleY(0.9f).setDuration(100).withEndAction {
@@ -74,6 +89,49 @@ class MainMonitoringFragment : Fragment() {
                 checkPermissionsAndStart()
             }.start()
         }
+    }
+
+    private fun setupAvatarDashboard() {
+        composeAvatarDashboard.apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                AvatarDashboardCard(
+                    viewModel = avatarViewModel,
+                    onNavigateToSelector = {
+                        val viewPager = activity?.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.viewPager)
+                        viewPager?.currentItem = 2 // Pestaña de Avatar
+                    }
+                )
+            }
+        }
+    }
+
+    private fun scheduleReminder() {
+        val workManager = WorkManager.getInstance(requireContext())
+        
+        // Calcular delay hasta las 21:00
+        val calendar = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 21)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+        }
+        
+        if (calendar.before(Calendar.getInstance())) {
+            calendar.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        
+        val delay = calendar.timeInMillis - System.currentTimeMillis()
+
+        val reminderRequest = PeriodicWorkRequestBuilder<DetoxReminderWorker>(1, TimeUnit.DAYS)
+            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+            .addTag("detox_reminder")
+            .build()
+
+        workManager.enqueueUniquePeriodicWork(
+            "detox_reminder_work",
+            ExistingPeriodicWorkPolicy.KEEP,
+            reminderRequest
+        )
     }
 
     private fun checkPermissionsAndStart() {

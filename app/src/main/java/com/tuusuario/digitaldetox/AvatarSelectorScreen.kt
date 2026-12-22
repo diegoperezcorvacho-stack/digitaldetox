@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -98,7 +100,9 @@ fun AvatarSelectorScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(16.dp)
+                .navigationBarsPadding()
+                .imePadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
 
@@ -356,8 +360,8 @@ private fun AvatarHeaderCard(
                     // Chip de Racha
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFFFF7ED),
-                        border = BorderStroke(1.dp, Color(0xFFF97316))
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -366,7 +370,7 @@ private fun AvatarHeaderCard(
                             Icon(
                                 imageVector = Icons.Default.LocalFireDepartment,
                                 contentDescription = "Racha",
-                                tint = Color(0xFFEA580C),
+                                tint = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -374,7 +378,7 @@ private fun AvatarHeaderCard(
                                 text = "Racha: ${avatarState.rachaActual} días",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFC2410C)
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         }
                     }
@@ -382,8 +386,8 @@ private fun AvatarHeaderCard(
                     // Chip de Escudo de Descanso
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFEFF6FF),
-                        border = BorderStroke(1.dp, Color(0xFF3B82F6))
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -392,7 +396,7 @@ private fun AvatarHeaderCard(
                             Icon(
                                 imageVector = Icons.Default.Shield,
                                 contentDescription = "Escudos",
-                                tint = Color(0xFF2563EB),
+                                tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -400,7 +404,7 @@ private fun AvatarHeaderCard(
                                 text = "Escudos: ${avatarState.escudosDisponibles}/3",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1D4ED8)
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
                             )
                         }
                     }
@@ -454,7 +458,7 @@ private fun AvatarHeaderCard(
                             .height(10.dp)
                             .clip(RoundedCornerShape(50)),
                         color = avatarState.tierColor,
-                        trackColor = Color.White.copy(alpha = 0.7f)
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 }
             }
@@ -638,10 +642,10 @@ private fun FrameSelectorSection(
                                 .clip(CircleShape)
                                 .border(
                                     width = frame.borderWidth,
-                                    color = if (isUnlocked) frame.borderColor else Color.Gray,
+                                    color = if (isUnlocked) frame.borderColor else MaterialTheme.colorScheme.outline,
                                     shape = CircleShape
                                 )
-                                .background(Color.White.copy(alpha = 0.5f))
+                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
                         )
 
                         if (!isUnlocked) {
@@ -675,7 +679,7 @@ private fun FrameSelectorSection(
                     Text(
                         text = if (isUnlocked) "Desbloqueado" else "Nivel ${frame.minLevelRequired}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isUnlocked) Color(0xFF10B981) else Color(0xFFEF4444),
+                        color = if (isUnlocked) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error,
                         fontSize = 10.sp
                     )
                 }
